@@ -1,67 +1,57 @@
-# Internal workflow
+# Alloy4Fun Dataset Scripts
 
-This file documents how the release files are prepared and how to generate statistics reports. It is not part of the Zenodo release.
+This repository contains scripts for preparing Alloy4Fun submission datasets.
+The raw source export and model-ID list are private local inputs and not
+included in this GitHub repository. A prepared, anonymized dataset for a
+selected set of models is published separately on
+[Zenodo](https://doi.org/10.5281/zenodo.25297510).
 
-## Project layout
+## Prepare local source inputs
 
-- `source/`: original compressed exports; not for release.
-- `release/`: release README and anonymized compressed entries. Upload only this folder's contents to Zenodo, retaining the `entries/` directory.
-- `preparation/`: model IDs and scripts used to prepare the release.
-- `statistics/`: statistics and validation scripts, dependencies, and generated reports; not for release.
+The workflow uses local `source/models.txt`, which lists the selected
+challenge model IDs, one per line (a model ID is distinct from its permalink
+token).
 
-## Release data preparation
+If you have access to a local Alloy4Fun installation, obtain the complete
+gzip-compressed JSON Lines export (`models_<date>.json.gz`) through its
+authorized data-export process. It must include the selected models'
+baseline entries and submissions.
 
-The source model export is gzip-compressed JSON Lines. `preparation/models.txt` lists the 21 model IDs, and `preparation/remove_comments.py` removes code comments that are not found in the baseline model.
-
-From the project root, run:
-
-```sh
-python3 preparation/prepare_entries.py source/models_20260728.json.gz
-```
-
-`prepare_entries.py` extracts the baseline records into a temporary `bases.json`, extracts all records matching each `original` ID, runs `remove_comments.py`, validates the resulting JSON Lines and entry counts, and writes compressed files to `release/entries/`. Baselines and raw per-model extracts are temporary and removed after processing. It uses only Python's standard library.
-
-`release/README.md` is the release-facing description. Course editions and enrollment estimates in its table are from the previous description; the model export does not associate individual entries with a course, so confirm any 2025/26 course attributions before depositing.
-
-## Statistics reports
-
-The legacy `process.sh` also generated HTML and text metrics reports with Alloy4Fun's `MetricsRunner`, and per-model execution-history summaries. These reports are not part of the Zenodo release.
-
-The report generator uses the four compressed source files (`models`, `links`, `instances`, and `navs`) in `source/` and the metrics dependencies in `statistics/lib/`. From the project root, for example:
+If you do not have access to the internal export, an owner of a model with
+secrets can export its entry tree through the Alloy4Fun GUI. Export one JSON
+file for every ID in `source/models.txt` and save them under
+`source/gui-exports/`. These GUI exports are nested trees, so they cannot be
+concatenated directly.
+Merge and flatten them into the gzip-compressed JSON Lines format expected by
+the preparation script:
 
 ```sh
-python3 statistics/generate_reports.py 20260728 \
-  source \
-  statistics/lib
+python3 preparation/merge_gui_exports.py
 ```
 
-By default, it processes all IDs in `preparation/models.txt`. To test one model first, add `--model MODEL_ID`:
+The script checks that each listed model has exactly one tree export, removes
+the tree-only `children` and `depth` fields, and writes the combined private
+input to `source/models_gui.jsonl.gz`.
 
+## Prepare release entries
+
+Run the preparation script from the repository root passing JSON archive:
 ```sh
-python3 statistics/generate_reports.py 20260728 \
-  source \
-  statistics/lib \
-  --model WGdhwKZnCu7aKhXq9
+python3 preparation/prepare_entries.py source/<models_json.gz>
 ```
 
-The default catalog is `ReexecutionCatalog`, preserving the existing behavior. To use the non-reexecution `MetricCatalog`, add `--catalog metric`; this is expected to run faster. For example:
+`preparation/prepare_entries.py` reads `source/models.txt`, selects entries
+for those model IDs, removes student-added code comments while retaining
+comments in the baseline models, validates the resulting JSON Lines, and
+writes compressed files to `dataset-release/entries/`. It uses Python's
+standard library. Generated entries are named `<model-ID>.jsonl.gz`, with one
+JSON object per line. Review the anonymized outputs before publishing them.
 
-```sh
-python3 statistics/generate_reports.py 20260728 \
-  source \
-  statistics/lib \
-  --catalog metric \
-  --model WGdhwKZnCu7aKhXq9
-```
+## Optional statistics tools
 
-MetricCatalog reports are written under `statistics/reports/<tag>/metric-catalog/` so they do not overwrite ReexecutionCatalog reports.
-
-`statistics/lib/` contains `MetricsRunner.jar`, `Alloy-6.1.0.jar`, `json-20180813.jar`, the SLF4J and Logback JARs, and `logback.xml`, moved from the older Alloy4Fun-page folder. The generator decompresses the four inputs into a temporary working directory for the Java metric printers, then creates the history summaries directly from the compressed models and instances files. Temporary uncompressed data is removed when the command exits. Allow at least 1.1 GB of temporary disk space for the 2026 export.
-
-Outputs from the default ReexecutionCatalog run are written to `statistics/reports/<tag>/`; MetricCatalog runs use `statistics/reports/<tag>/metric-catalog/`. Each contains HTML/text reports and one `.log` summary per model. The summaries are a Python 3 adaptation of the old `prog.py`; they include derivation trees, daily execution outcomes, error/warning counts, and command-level counts. Keep `statistics/` out of the Zenodo upload.
-
-Metric generation reparses the full export for each model and can take time. Passing `--model` limits a run to a single model.
-
-To validate the anonymized entries with Alloy's metrics parser, run `bash statistics/validate.sh [MODEL_ID]`. It decompresses one model at a time into a temporary file and writes validation HTML under `statistics/validation/`. Omit the model ID to validate every model.
-
-The old `process.sh` depended on these JARs in its working directory. Use the new statistics generator instead; do not copy the JARs back into the old folder.
+The `statistics/` scripts generate Alloy4Fun metric reports and validate
+prepared entries. They are not required to prepare the Zenodo dataset. Metrics
+generation additionally requires the source export files and `MetricsRunner`
+Java dependencies, which are not distributed in this repository. Statistics
+uses four source exports (`models`, `links`, `instances`, and `navs`),
+which are currently not accessible via the GUI.

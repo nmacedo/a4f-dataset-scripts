@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 STATISTICS_DIR = Path(__file__).resolve().parent
-MODEL_IDS_FILE = ROOT / "preparation" / "models.txt"
+MODEL_IDS_FILE = ROOT / "source" / "models.txt"
 SUMMARY_SCRIPT = Path(__file__).with_name("summarize_reports.py")
 JAR_NAMES = (
     "MetricsRunner.jar",

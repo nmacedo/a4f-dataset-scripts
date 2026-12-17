@@ -4,7 +4,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
 PROJECT_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 LIB_DIR="$SCRIPT_DIR/lib"
-MODEL_IDS="$PROJECT_DIR/preparation/models.txt"
+MODEL_IDS="$PROJECT_DIR/source/models.txt"
 OUTPUT_DIR="$SCRIPT_DIR/validation"
 
 if [ "$#" -gt 1 ]; then
@@ -41,7 +41,7 @@ trap cleanup_temp_file EXIT
 
 validate_model() {
   local model_id="$1"
-  local source="$PROJECT_DIR/release/entries/${model_id}.jsonl.gz"
+  local source="$PROJECT_DIR/dataset-release/entries/${model_id}.jsonl.gz"
 
   if [[ ! "$model_id" =~ ^[[:alnum:]_-]+$ ]] || ! awk -v id="$model_id" '$1 == id { found = 1 } END { exit !found }' "$MODEL_IDS"; then
     echo "Unknown model ID: $model_id" >&2

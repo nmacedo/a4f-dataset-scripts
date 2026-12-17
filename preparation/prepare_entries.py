@@ -12,9 +12,9 @@ from pathlib import Path
 
 PREPARATION_DIR = Path(__file__).resolve().parent
 ROOT = PREPARATION_DIR.parent
-IDS_FILE = PREPARATION_DIR / "models.txt"
+IDS_FILE = ROOT / "source" / "models.txt"
 COMMENT_SCRIPT = PREPARATION_DIR / "remove_comments.py"
-OUTPUT_DIR = ROOT / "release" / "entries"
+OUTPUT_DIR = ROOT / "dataset-release" / "entries"
 
 
 def load_model_ids():
@@ -99,7 +99,7 @@ def main():
         parser.error(f"model export does not exist: {source}")
 
     model_ids = load_model_ids()
-    OUTPUT_DIR.mkdir(exist_ok=True)
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
     with tempfile.TemporaryDirectory(prefix=".prepare-entries-", dir=ROOT) as temporary:
         work_dir = Path(temporary)
