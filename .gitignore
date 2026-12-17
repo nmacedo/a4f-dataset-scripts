@@ -9,6 +9,7 @@ __pycache__/
 *.jar
 results*/
 *release*/
+statistics/lib/
 
 # Local regression material and private documentation
 benchmarks/
